@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  /* Surfaces */
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F1F5F9;
+  --color-border: #E2E8F0;
+  --color-border-strong: #CBD5E1;
+
+  /* Typography */
+  --color-ink-primary: #0F172A;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #94A3B8;
+
+  /* Primary Brand */
+  --color-brand: #2563EB;
+  --color-brand-hover: #1D4ED8;
+  --color-brand-soft: #EFF6FF;
+
+  /* Semantic Price Telemetry */
+  --color-drop-text: #059669;
+  --color-drop-bg: #ECFDF5;
+  --color-drop-border: #A7F3D0;
+
+  --color-rise-text: #DC2626;
+  --color-rise-bg: #FEF2F2;
+  --color-rise-border: #FECACA;
+
+  --color-atl-text: #2563EB;
+  --color-atl-bg: #EFF6FF;
+  --color-atl-border: #BFDBFE;
+
+  --color-target-text: #047857;
+  --color-target-bg: #D1FAE5;
+
+  /* Quota Meter States */
+  --color-quota-ok: #059669;
+  --color-quota-warn: #D97706;
+  --color-quota-danger: #DC2626;
+
+  /* Font Family */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, Roboto, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+}
+
+/* Mandatory tabular numeric alignment for prices, deltas, D-Days, quota, timestamps */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Safe-Area PWA helpers */
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
