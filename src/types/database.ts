@@ -234,4 +234,59 @@ export interface DashboardPayload {
   flights: FlightWithSnapshots[];
   hotels: HotelTracker[];
   recent_alerts: AlertLog[];
+  upcoming_bookings: BookingMilestone[];
+  matched_scraps: ScrappedLink[];
+}
+
+// ----------------------------------------------------------------------------
+// 7. scrapped_links (v1.1 Couple Scrapboard)
+// ----------------------------------------------------------------------------
+
+export type ScrapCity =
+  | "전체"
+  | "로마"
+  | "남부"
+  | "나폴리"
+  | "스위스"
+  | "안시"
+  | "파리"
+  | "기타";
+
+export type ScrapCategory = "stay" | "restaurant" | "spot" | "shopping" | "tip";
+export type CoupleVote = "want" | "hold" | "none";
+
+export interface ScrappedLink {
+  id: string;
+  city: ScrapCity;
+  category: ScrapCategory;
+  title: string;
+  url: string;
+  memo: string | null;
+  vote_user_a: CoupleVote; // 용중 👦
+  vote_user_b: CoupleVote; // 아리 👧
+  is_final_confirmed: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+// ----------------------------------------------------------------------------
+// 8. booking_milestones (v1.1 Booking Sniper Calendar)
+// ----------------------------------------------------------------------------
+
+export type BookingCategory = "train" | "ferry" | "activity" | "flight" | "other";
+export type BookingStatus = "waiting" | "open_today" | "completed" | "canceled";
+
+export interface BookingMilestone {
+  id: string;
+  category: BookingCategory;
+  title: string;
+  route_or_location: string | null;
+  open_date: string; // ISO timestamptz
+  booking_url: string | null;
+  plan_b_notes: string | null;
+  status: BookingStatus;
+  alert_d3_sent: boolean;
+  alert_day_sent: boolean;
+  created_at: string;
+  updated_at: string;
 }

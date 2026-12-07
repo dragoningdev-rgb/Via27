@@ -4,7 +4,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { checkFlightTracker, checkHotelTracker } from "@/lib/monitor";
 import { getQuotaStatus, QuotaExceededError } from "@/lib/quota";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import type { FlightTracker, HotelTracker } from "@/types/database";
+import {
+  formatBookingMilestoneAlertMessage,
+  sendTelegramHtml,
+} from "@/lib/telegram";
+import type {
+  BookingMilestone,
+  FlightTracker,
+  HotelTracker,
+} from "@/types/database";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -63,6 +71,72 @@ interface DueItem {
   label: string;
 }
 
+const THREE_DAYS_MS = 3 * 86_400_000;
+
+async function processBookingMilestoneAlerts(nowMs: number): Promise<number> {
+  const supabase = getSupabaseAdmin();
+
+  const { data: settings } = await supabase
+    .from("app_settings")
+    .select("telegram_alerts_enabled")
+    .eq("id", 1)
+    .maybeSingle<{ telegram_alerts_enabled: boolean }>();
+
+  if (settings && !settings.telegram_alerts_enabled) {
+    return 0;
+  }
+
+  const { data, error } = await supabase
+    .from("booking_milestones")
+    .select("*")
+    .in("status", ["waiting", "open_today"])
+    .or("alert_d3_sent.eq.false,alert_day_sent.eq.false")
+    .order("open_date", { ascending: true });
+
+  if (error) {
+    console.error("[cron] booking_milestones query failed:", error.message);
+    return 0;
+  }
+
+  const milestones = (data ?? []) as BookingMilestone[];
+  let sentCount = 0;
+
+  for (const milestone of milestones) {
+    const openMs = Date.parse(milestone.open_date);
+    if (Number.isNaN(openMs)) continue;
+    const diffMs = openMs - nowMs;
+
+    // 1. Open today (NOW >= open_date)
+    if (diffMs <= 0 && !milestone.alert_day_sent) {
+      const html = formatBookingMilestoneAlertMessage(milestone, "open_today");
+      const res = await sendTelegramHtml(html);
+      if (res.ok) {
+        await supabase
+          .from("booking_milestones")
+          .update({ alert_day_sent: true, status: "open_today" })
+          .eq("id", milestone.id);
+        sentCount += 1;
+      }
+      continue;
+    }
+
+    // 2. D-3 advance reminder (0 < open_date - NOW <= 3 days)
+    if (diffMs > 0 && diffMs <= THREE_DAYS_MS && !milestone.alert_d3_sent) {
+      const html = formatBookingMilestoneAlertMessage(milestone, "d3");
+      const res = await sendTelegramHtml(html);
+      if (res.ok) {
+        await supabase
+          .from("booking_milestones")
+          .update({ alert_d3_sent: true })
+          .eq("id", milestone.id);
+        sentCount += 1;
+      }
+    }
+  }
+
+  return sentCount;
+}
+
 export async function POST(request: NextRequest) {
   if (!verifyCronSecret(request.headers.get("authorization"))) {
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
@@ -73,6 +147,9 @@ export async function POST(request: NextRequest) {
   const runAtKst = formatNowKstIso(now);
 
   try {
+    // Booking milestone alerts cost 0 SerpApi calls — always run regardless of SerpApi quota
+    const milestoneAlertsSent = await processBookingMilestoneAlerts(nowMs);
+
     const initialQuota = await getQuotaStatus(now);
     if (initialQuota.remaining_cron <= 0) {
       return NextResponse.json({
@@ -81,6 +158,7 @@ export async function POST(request: NextRequest) {
         checked_flights: 0,
         checked_hotels: 0,
         alerts_sent: 0,
+        milestone_alerts_sent: milestoneAlertsSent,
         errors: [],
         quota: initialQuota,
       });
@@ -199,6 +277,7 @@ export async function POST(request: NextRequest) {
       checked_flights: checkedFlights,
       checked_hotels: checkedHotels,
       alerts_sent: alertsSent,
+      milestone_alerts_sent: milestoneAlertsSent,
       errors,
       quota: finalQuota,
     });

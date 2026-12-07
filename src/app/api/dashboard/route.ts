@@ -5,12 +5,14 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import type {
   AlertLog,
   AppSettings,
+  BookingMilestone,
   DashboardPayload,
   FlightDirection,
   FlightTracker,
   FlightWithSnapshots,
   HotelTracker,
   PriceSnapshot,
+  ScrappedLink,
 } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -26,29 +28,50 @@ export async function GET() {
   try {
     const supabase = getSupabaseAdmin();
 
-    const [settingsRes, quota, flightsRes, hotelsRes, alertsRes] =
-      await Promise.all([
-        supabase
-          .from("app_settings")
-          .select("*")
-          .eq("id", 1)
-          .maybeSingle<AppSettings>(),
-        getQuotaStatus(),
-        supabase
-          .from("flight_trackers")
-          .select("*")
-          .order("departure_date", { ascending: true }),
-        supabase
-          .from("hotel_trackers")
-          .select("*")
-          .order("check_in_date", { ascending: true })
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("alert_logs")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(8),
-      ]);
+    const [
+      settingsRes,
+      quota,
+      flightsRes,
+      hotelsRes,
+      alertsRes,
+      bookingsRes,
+      scrapsRes,
+    ] = await Promise.all([
+      supabase
+        .from("app_settings")
+        .select("*")
+        .eq("id", 1)
+        .maybeSingle<AppSettings>(),
+      getQuotaStatus(),
+      supabase
+        .from("flight_trackers")
+        .select("*")
+        .order("departure_date", { ascending: true }),
+      supabase
+        .from("hotel_trackers")
+        .select("*")
+        .order("check_in_date", { ascending: true })
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("alert_logs")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(8),
+      supabase
+        .from("booking_milestones")
+        .select("*")
+        .in("status", ["waiting", "open_today"])
+        .order("open_date", { ascending: true })
+        .limit(4),
+      supabase
+        .from("scrapped_links")
+        .select("*")
+        .eq("vote_user_a", "want")
+        .eq("vote_user_b", "want")
+        .order("is_final_confirmed", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(5),
+    ]);
 
     if (settingsRes.error) {
       throw new Error(`app_settings 조회 실패: ${settingsRes.error.message}`);
@@ -113,6 +136,12 @@ export async function GET() {
       flights: flightsWithSparkline,
       hotels: (hotelsRes.data ?? []) as HotelTracker[],
       recent_alerts: (alertsRes.data ?? []) as AlertLog[],
+      upcoming_bookings: bookingsRes.error
+        ? []
+        : ((bookingsRes.data ?? []) as BookingMilestone[]),
+      matched_scraps: scrapsRes.error
+        ? []
+        : ((scrapsRes.data ?? []) as ScrappedLink[]),
     };
 
     return NextResponse.json(payload);

@@ -10,6 +10,9 @@ import {
   LayoutDashboard,
   Building2,
   SlidersHorizontal,
+  CalendarCheck2,
+  Bookmark,
+  Calculator,
 } from "lucide-react";
 
 import { QuotaPill } from "@/components/layout/QuotaPill";
@@ -29,7 +32,18 @@ export const NAV_ITEMS = [
   { href: "/", label: "대시보드", icon: LayoutDashboard },
   { href: "/flights", label: "항공권", icon: Plane },
   { href: "/hotels", label: "호텔", icon: Building2 },
-  { href: "/settings", label: "알림·설정", icon: SlidersHorizontal },
+  { href: "/bookings", label: "예매", icon: CalendarCheck2 },
+  { href: "/scrap", label: "스크랩", icon: Bookmark },
+  { href: "/passes", label: "패스", icon: Calculator },
+  { href: "/settings", label: "설정", icon: SlidersHorizontal },
+] as const;
+
+export const MOBILE_TAB_ITEMS = [
+  { href: "/", label: "대시보드", icon: LayoutDashboard },
+  { href: "/flights", label: "항공권", icon: Plane },
+  { href: "/hotels", label: "호텔", icon: Building2 },
+  { href: "/bookings", label: "예매", icon: CalendarCheck2 },
+  { href: "/scrap", label: "스크랩", icon: Bookmark },
 ] as const;
 
 interface TopHeaderProps {
@@ -120,7 +134,7 @@ export function TopHeader({
         {/* Desktop Segmented Navigation */}
         <nav
           aria-label="주요 메뉴"
-          className="hidden md:flex items-center gap-1 rounded-xl bg-surface-subtle p-1 border border-border/70"
+          className="hidden md:flex items-center gap-0.5 rounded-xl bg-surface-subtle p-1 border border-border/70"
         >
           {NAV_ITEMS.map((item) => {
             const isActive =
@@ -133,7 +147,7 @@ export function TopHeader({
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                className={`px-2.5 lg:px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium whitespace-nowrap transition-colors ${
                   isActive
                     ? "bg-surface text-brand shadow-xs font-semibold"
                     : "text-ink-secondary hover:text-ink-primary"
@@ -145,8 +159,8 @@ export function TopHeader({
           })}
         </nav>
 
-        {/* Right Telemetry + Lock */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right Telemetry + Mobile Settings + Lock */}
+        <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
           <div className="md:hidden">
             <QuotaPill
               used={liveQuota.used}
@@ -154,13 +168,28 @@ export function TopHeader({
               variant="compact"
             />
           </div>
-          <div className="hidden md:block">
+          <div className="hidden lg:block">
             <QuotaPill
               used={liveQuota.used}
               limit={liveQuota.limit}
               variant="detailed"
             />
           </div>
+          <div className="hidden md:block lg:hidden">
+            <QuotaPill
+              used={liveQuota.used}
+              limit={liveQuota.limit}
+              variant="compact"
+            />
+          </div>
+          <Link
+            href="/settings"
+            title="알림 및 설정"
+            aria-label="알림 및 설정"
+            className="md:hidden w-9 h-9 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-ink-secondary hover:text-ink-primary flex items-center justify-center transition-colors"
+          >
+            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+          </Link>
           <button
             type="button"
             onClick={() => void handleLogout()}

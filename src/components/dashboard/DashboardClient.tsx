@@ -2,14 +2,23 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  Bookmark,
+  Calculator,
+  CalendarCheck2,
+  CheckCircle2,
+  ExternalLink,
+  Sparkles,
+} from "lucide-react";
 
 import { CountdownBanner } from "@/components/dashboard/CountdownBanner";
 import { FlightSignalCard } from "@/components/dashboard/FlightSignalCard";
 import { HotelSummaryList } from "@/components/dashboard/HotelSummaryList";
 import { RecentAlertFeed } from "@/components/dashboard/RecentAlertFeed";
 import { dispatchQuotaUpdated } from "@/components/layout/TopHeader";
-import { formatKrw } from "@/lib/format";
+import { formatDDay, formatKrw, getDDayCount } from "@/lib/format";
 import type {
   DashboardPayload,
   FlightTracker,
@@ -239,6 +248,140 @@ export function DashboardClient() {
         </div>
         <div>
           <RecentAlertFeed alerts={data.recent_alerts} />
+        </div>
+      </section>
+
+      {/* Row 4: v1.1 Planning Hub Quick Widgets */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5 md:gap-6">
+        {/* Upcoming Booking Milestones Widget */}
+        <div className="rounded-2xl bg-surface border border-border p-5 flex flex-col gap-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CalendarCheck2
+                className="w-4 h-4 text-brand"
+                aria-hidden="true"
+              />
+              <h2 className="text-sm font-semibold text-ink-primary">
+                🎟️ 다가오는 주요 예매 D-Day
+              </h2>
+            </div>
+            <Link
+              href="/bookings"
+              className="text-xs font-semibold text-brand hover:text-brand-hover inline-flex items-center gap-1"
+            >
+              <span>전체 캘린더</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {data.upcoming_bookings.length === 0 ? (
+            <p className="text-xs text-ink-muted rounded-xl bg-surface-subtle border border-border/70 p-4">
+              예정된 예매 오픈 일정이 없습니다. 예매 캘린더에서 기차·페리·미술관 오픈일을 추가해 보세요.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border/70 border border-border/70 rounded-xl overflow-hidden">
+              {data.upcoming_bookings.map((b) => {
+                const datePart = b.open_date.slice(0, 10);
+                const days = getDDayCount(datePart);
+                const isToday = b.status === "open_today" || days <= 0;
+                return (
+                  <li
+                    key={b.id}
+                    className="px-3.5 py-2.5 bg-surface flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink-primary truncate">
+                        {b.title}
+                      </p>
+                      {b.route_or_location && (
+                        <p className="text-[11px] text-ink-muted truncate mt-0.5">
+                          {b.route_or_location}
+                        </p>
+                      )}
+                    </div>
+                    <span
+                      className={`text-xs font-bold px-2.5 py-0.5 rounded-full shrink-0 num ${
+                        isToday
+                          ? "bg-rise-bg text-rise-text border border-rise-border"
+                          : days <= 3
+                            ? "bg-amber-50 text-amber-700 border border-amber-200"
+                            : "bg-brand-soft text-brand border border-atl-border"
+                      }`}
+                    >
+                      {isToday ? "오늘 오픈!" : formatDDay(days)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        {/* Matched Couple Scraps + Swiss Pass Quick Link */}
+        <div className="rounded-2xl bg-surface border border-border p-5 flex flex-col gap-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Bookmark className="w-4 h-4 text-amber-600" aria-hidden="true" />
+              <h2 className="text-sm font-semibold text-ink-primary">
+                📌 둘 다 찜한 스크랩 요약
+              </h2>
+            </div>
+            <Link
+              href="/scrap"
+              className="text-xs font-semibold text-brand hover:text-brand-hover inline-flex items-center gap-1"
+            >
+              <span>스크랩 보드</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          {data.matched_scraps.length === 0 ? (
+            <p className="text-xs text-ink-muted rounded-xl bg-surface-subtle border border-border/70 p-4">
+              아직 용중·아리 둘 다 &apos;❤️ 가고 싶어요&apos;를 누른 스크랩이 없습니다. 스크랩 보드에서 링크를 모아 투표해 보세요.
+            </p>
+          ) : (
+            <ul className="divide-y divide-amber-200/70 border border-amber-200 rounded-xl overflow-hidden">
+              {data.matched_scraps.map((s) => (
+                <li
+                  key={s.id}
+                  className="px-3.5 py-2.5 bg-amber-50/25 flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex items-center gap-2">
+                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface border border-amber-200 text-amber-800 shrink-0">
+                      {s.city}
+                    </span>
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-semibold text-ink-primary hover:text-brand truncate inline-flex items-center gap-1"
+                    >
+                      <span className="truncate">{s.title}</span>
+                      <ExternalLink
+                        className="w-3 h-3 text-ink-muted shrink-0"
+                        aria-hidden="true"
+                      />
+                    </a>
+                  </div>
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 shrink-0">
+                    <Sparkles className="w-3 h-3" aria-hidden="true" />
+                    찜
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <Link
+            href="/passes"
+            className="mt-auto rounded-xl bg-surface-subtle hover:bg-brand-soft/60 border border-border hover:border-atl-border px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors"
+          >
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink-primary">
+              <Calculator className="w-4 h-4 text-brand" aria-hidden="true" />
+              <span>스위스 교통패스 vs 반액카드 손익분기점 계산기</span>
+            </span>
+            <ArrowRight className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
+          </Link>
         </div>
       </section>
     </div>

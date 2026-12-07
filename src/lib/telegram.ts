@@ -9,7 +9,12 @@ import {
   formatKstDateTime,
   getTravelClassLabel,
 } from "@/lib/format";
-import type { AlertReason, FlightTracker, HotelTracker } from "@/types/database";
+import type {
+  AlertReason,
+  BookingMilestone,
+  FlightTracker,
+  HotelTracker,
+} from "@/types/database";
 
 const TELEGRAM_TIMEOUT_MS = 5_000;
 
@@ -238,6 +243,39 @@ export function formatHotelAlertMessage(params: {
     "",
     linkLine,
   ].join("\n");
+}
+
+export function formatBookingMilestoneAlertMessage(
+  milestone: BookingMilestone,
+  kind: "d3" | "open_today"
+): string {
+  const openKst = formatKstDateTime(milestone.open_date);
+  const bookingsUrl = `${getAppBaseUrl()}/bookings`;
+
+  const header =
+    kind === "open_today"
+      ? `🔥 <b>[예매 오늘 오픈!]</b> ${escapeHtml(milestone.title)}`
+      : `🎟️ <b>[예매 오픈 D-3 안내]</b> ${escapeHtml(milestone.title)}`;
+
+  const lines: string[] = [header];
+  if (milestone.route_or_location) {
+    lines.push(`• 구간/장소: ${escapeHtml(milestone.route_or_location)}`);
+  }
+  lines.push(`• 오픈 일시: <b>${escapeHtml(openKst)} KST</b>`);
+  if (milestone.plan_b_notes) {
+    lines.push(`• 플랜 B 메모: ${escapeHtml(milestone.plan_b_notes)}`);
+  }
+  lines.push("");
+
+  if (milestone.booking_url) {
+    lines.push(
+      `🔗 <a href="${escapeHtml(milestone.booking_url)}">예매처 바로가기</a> · <a href="${escapeHtml(bookingsUrl)}">예매 캘린더</a>`
+    );
+  } else {
+    lines.push(`🔗 <a href="${escapeHtml(bookingsUrl)}">예매 캘린더 열기</a>`);
+  }
+
+  return lines.join("\n");
 }
 
 export async function sendTelegramTestMessage(): Promise<TelegramSendResult> {

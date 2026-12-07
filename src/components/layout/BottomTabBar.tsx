@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { NAV_ITEMS } from "@/components/layout/TopHeader";
+import { MOBILE_TAB_ITEMS } from "@/components/layout/TopHeader";
 
 export function BottomTabBar() {
   const pathname = usePathname();
@@ -13,8 +13,8 @@ export function BottomTabBar() {
       aria-label="하단 내비게이션"
       className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-border pb-safe"
     >
-      <div className="grid grid-cols-4 h-[60px]">
-        {NAV_ITEMS.map((item) => {
+      <div className="grid grid-cols-5 h-[60px]">
+        {MOBILE_TAB_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive =
             item.href === "/"
@@ -36,7 +36,7 @@ export function BottomTabBar() {
                 aria-hidden="true"
               />
               <span
-                className={`text-[11px] leading-none ${
+                className={`text-[10px] leading-none ${
                   isActive ? "font-semibold" : "font-medium"
                 }`}
               >
