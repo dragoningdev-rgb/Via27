@@ -13,6 +13,9 @@ import {
   CalendarCheck2,
   Bookmark,
   Calculator,
+  Wallet,
+  CloudSun,
+  ShieldAlert,
 } from "lucide-react";
 
 import { QuotaPill } from "@/components/layout/QuotaPill";
@@ -28,22 +31,44 @@ export function dispatchQuotaUpdated(quota: QuotaStatus): void {
   }
 }
 
-export const NAV_ITEMS = [
+export const PRIMARY_NAV_ITEMS = [
   { href: "/", label: "대시보드", icon: LayoutDashboard },
   { href: "/flights", label: "항공권", icon: Plane },
   { href: "/hotels", label: "호텔", icon: Building2 },
   { href: "/bookings", label: "예매", icon: CalendarCheck2 },
   { href: "/scrap", label: "스크랩", icon: Bookmark },
-  { href: "/passes", label: "패스", icon: Calculator },
-  { href: "/settings", label: "설정", icon: SlidersHorizontal },
+  { href: "/ledger", label: "가계부", icon: Wallet },
 ] as const;
 
-export const MOBILE_TAB_ITEMS = [
-  { href: "/", label: "대시보드", icon: LayoutDashboard },
-  { href: "/flights", label: "항공권", icon: Plane },
-  { href: "/hotels", label: "호텔", icon: Building2 },
-  { href: "/bookings", label: "예매", icon: CalendarCheck2 },
-  { href: "/scrap", label: "스크랩", icon: Bookmark },
+export const SECONDARY_TOOL_ITEMS = [
+  {
+    href: "/passes",
+    label: "스위스 패스",
+    description: "트래블패스 vs 반액카드",
+    icon: Calculator,
+    danger: false,
+  },
+  {
+    href: "/destinations",
+    label: "웹캠·휴무일",
+    description: "실시간 시야 & 공휴일",
+    icon: CloudSun,
+    danger: false,
+  },
+  {
+    href: "/sos",
+    label: "SOS 비상카드",
+    description: "대사관 · 112 · 여권금고",
+    icon: ShieldAlert,
+    danger: true,
+  },
+  {
+    href: "/settings",
+    label: "알림·설정",
+    description: "쿼터 · 텔레그램 · 기준",
+    icon: SlidersHorizontal,
+    danger: false,
+  },
 ] as const;
 
 interface TopHeaderProps {
@@ -71,11 +96,15 @@ export function TopHeader({
         const res = await fetch("/api/quota", { cache: "no-store" });
         if (!res.ok) return;
         const data = (await res.json()) as QuotaStatus;
-        if (!cancelled && typeof data.used === "number" && typeof data.limit === "number") {
+        if (
+          !cancelled &&
+          typeof data.used === "number" &&
+          typeof data.limit === "number"
+        ) {
           setLiveQuota({ used: data.used, limit: data.limit });
         }
       } catch {
-        // Silently keep last known quota if offline or unconfigured
+        // Silently keep last known quota if offline
       }
     }
 
@@ -112,7 +141,7 @@ export function TopHeader({
 
   return (
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-border pt-safe">
-      <div className="max-w-[1120px] mx-auto h-14 px-4 md:px-6 flex items-center justify-between gap-3">
+      <div className="max-w-[1120px] mx-auto h-14 px-4 md:px-6 flex items-center justify-between gap-2">
         {/* Brand */}
         <Link
           href="/"
@@ -125,18 +154,18 @@ export function TopHeader({
             <span className="text-base font-bold tracking-tight text-ink-primary">
               Via27
             </span>
-            <span className="hidden sm:inline text-[11px] font-medium text-ink-muted">
+            <span className="hidden lg:inline text-[11px] font-medium text-ink-muted">
               2027 Europe
             </span>
           </div>
         </Link>
 
-        {/* Desktop Segmented Navigation */}
+        {/* Desktop Primary Segmented Navigation */}
         <nav
           aria-label="주요 메뉴"
           className="hidden md:flex items-center gap-0.5 rounded-xl bg-surface-subtle p-1 border border-border/70"
         >
-          {NAV_ITEMS.map((item) => {
+          {PRIMARY_NAV_ITEMS.map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
@@ -159,8 +188,35 @@ export function TopHeader({
           })}
         </nav>
 
-        {/* Right Telemetry + Mobile Settings + Lock */}
-        <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
+        {/* Right: Secondary Tool Icons + Quota + Lock */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Desktop secondary tools */}
+          <div className="hidden md:flex items-center gap-1">
+            {SECONDARY_TOOL_ITEMS.map((tool) => {
+              const Icon = tool.icon;
+              const isActive = pathname.startsWith(tool.href);
+              return (
+                <Link
+                  key={tool.href}
+                  href={tool.href}
+                  title={tool.label}
+                  aria-label={tool.label}
+                  className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors ${
+                    isActive
+                      ? tool.danger
+                        ? "bg-rise-bg text-rise-text border-rise-border"
+                        : "bg-brand-soft text-brand border-atl-border"
+                      : tool.danger
+                        ? "bg-surface text-rise-text border-rise-border/70 hover:bg-rise-bg"
+                        : "bg-surface text-ink-secondary border-border hover:bg-surface-subtle hover:text-ink-primary"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                </Link>
+              );
+            })}
+          </div>
+
           <div className="md:hidden">
             <QuotaPill
               used={liveQuota.used}
@@ -168,28 +224,31 @@ export function TopHeader({
               variant="compact"
             />
           </div>
-          <div className="hidden lg:block">
+          <div className="hidden xl:block">
             <QuotaPill
               used={liveQuota.used}
               limit={liveQuota.limit}
               variant="detailed"
             />
           </div>
-          <div className="hidden md:block lg:hidden">
+          <div className="hidden md:block xl:hidden">
             <QuotaPill
               used={liveQuota.used}
               limit={liveQuota.limit}
               variant="compact"
             />
           </div>
+
+          {/* Mobile 1-tap SOS button */}
           <Link
-            href="/settings"
-            title="알림 및 설정"
-            aria-label="알림 및 설정"
-            className="md:hidden w-9 h-9 rounded-xl border border-border bg-surface hover:bg-surface-subtle text-ink-secondary hover:text-ink-primary flex items-center justify-center transition-colors"
+            href="/sos"
+            title="SOS 비상 카드"
+            aria-label="SOS 비상 카드"
+            className="md:hidden w-9 h-9 rounded-xl border border-rise-border bg-rise-bg text-rise-text flex items-center justify-center transition-colors"
           >
-            <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+            <ShieldAlert className="w-4 h-4" aria-hidden="true" />
           </Link>
+
           <button
             type="button"
             onClick={() => void handleLogout()}

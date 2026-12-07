@@ -290,3 +290,84 @@ export interface BookingMilestone {
   created_at: string;
   updated_at: string;
 }
+
+// ----------------------------------------------------------------------------
+// 9. trip_expenses (v1.2 On-Site Expense Ledger)
+// ----------------------------------------------------------------------------
+
+export type ExpensePayer = "공용" | "용중" | "아리";
+export type ExpenseCurrency = "EUR" | "CHF" | "KRW";
+export type ExpensePaymentMethod =
+  | "travel_wallet"
+  | "sol_travel"
+  | "card"
+  | "cash";
+export type ExpenseCategory =
+  | "food"
+  | "transport"
+  | "stay_balance"
+  | "activity"
+  | "shopping"
+  | "misc";
+export type ExpenseCity =
+  | "로마"
+  | "남부"
+  | "나폴리"
+  | "스위스"
+  | "안시"
+  | "파리"
+  | "기타";
+
+export interface TripExpense {
+  id: string;
+  paid_by: ExpensePayer;
+  currency: ExpenseCurrency;
+  amount: number;
+  exchange_rate: number;
+  amount_krw: number;
+  payment_method: ExpensePaymentMethod;
+  category: ExpenseCategory;
+  city: ExpenseCity;
+  memo: string | null;
+  receipt_date: string; // YYYY-MM-DD
+  created_at: string;
+}
+
+export interface ExpenseSummary {
+  total_krw: number;
+  by_currency: {
+    EUR: number;
+    CHF: number;
+    KRW: number;
+  };
+  by_payer_krw: {
+    공용: number;
+    용중: number;
+    아리: number;
+  };
+  by_category_krw: Record<ExpenseCategory, number>;
+  by_city_krw: Record<ExpenseCity, number>;
+  saved_money_krw: number;
+}
+
+// ----------------------------------------------------------------------------
+// 10. sos_contacts (v1.2 Offline SOS Emergency Card)
+// ----------------------------------------------------------------------------
+
+export type SosCategory =
+  | "emergency"
+  | "embassy"
+  | "insurance"
+  | "card_block"
+  | "custom";
+
+export interface SosContact {
+  id: string;
+  category: SosCategory;
+  title: string;
+  phone: string | null;
+  address_or_details: string | null;
+  memo: string | null;
+  sort_order: number;
+  created_at: string;
+}

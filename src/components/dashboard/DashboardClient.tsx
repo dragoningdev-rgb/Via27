@@ -9,8 +9,11 @@ import {
   Calculator,
   CalendarCheck2,
   CheckCircle2,
+  CloudSun,
   ExternalLink,
+  ShieldAlert,
   Sparkles,
+  Wallet,
 } from "lucide-react";
 
 import { CountdownBanner } from "@/components/dashboard/CountdownBanner";
@@ -194,6 +197,38 @@ export function DashboardClient() {
         freeCancelDeadline={data.settings.free_cancel_deadline}
         tripStartDate={data.settings.trip_start_date}
       />
+
+      {/* Quick On-Site Action Bar (v1.2) */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <Link
+          href="/ledger?add=1"
+          className="h-11 px-3.5 rounded-xl bg-surface hover:bg-brand-soft/60 border border-border hover:border-atl-border flex items-center justify-center gap-2 text-xs font-semibold text-ink-primary transition-colors"
+        >
+          <Wallet className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+          <span className="truncate">💶 오늘 지출 기록</span>
+        </Link>
+        <Link
+          href="/sos"
+          className="h-11 px-3.5 rounded-xl bg-rise-bg/60 hover:bg-rise-bg border border-rise-border flex items-center justify-center gap-2 text-xs font-semibold text-rise-text transition-colors"
+        >
+          <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">🚨 SOS 비상카드</span>
+        </Link>
+        <Link
+          href="/destinations"
+          className="h-11 px-3.5 rounded-xl bg-surface hover:bg-surface-subtle border border-border flex items-center justify-center gap-2 text-xs font-semibold text-ink-primary transition-colors"
+        >
+          <CloudSun className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+          <span className="truncate">🌤️ 웹캠·휴무일</span>
+        </Link>
+        <Link
+          href="/passes"
+          className="h-11 px-3.5 rounded-xl bg-surface hover:bg-surface-subtle border border-border flex items-center justify-center gap-2 text-xs font-semibold text-ink-primary transition-colors"
+        >
+          <Calculator className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+          <span className="truncate">🏔️ 스위스 패스</span>
+        </Link>
+      </div>
 
       {notice && (
         <div
