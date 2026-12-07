@@ -117,6 +117,10 @@ export async function fetchFlightFromSerpApi(
     );
   }
 
+  // Note: Omit `include_airlines` from SerpApi query because combining
+  // `stops=1` + `include_airlines=KE` + `travel_class=3` causes Google Flights
+  // to falsely return "hasn't returned any results" on routes like CDG->ICN.
+  // Exact flight-number & airline-code filtering is performed locally below.
   const params = new URLSearchParams({
     engine: "google_flights",
     type: "2",
@@ -125,7 +129,6 @@ export async function fetchFlightFromSerpApi(
     outbound_date: tracker.departure_date,
     travel_class: String(tracker.travel_class),
     stops: "1",
-    include_airlines: tracker.airline_code.toUpperCase(),
     currency: "KRW",
     hl: "ko",
     gl: "kr",
